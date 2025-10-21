@@ -1,0 +1,91 @@
+---
+title: "Analyze Sales"
+author: "Nitika Jain"
+date: "Spring 2025"
+output:
+  pdf_document: default
+  
+subtitle: CS5200 Practicum I
+---
+
+
+
+## Database Connection
+```{r, connection }
+
+library(DBI)
+library(RMySQL)
+
+host <- "mysql-25a8fae2-practicum-cs-5200.f.aivencloud.com"
+port <- 10354
+dbname <- "defaultdb"
+user <- "avnadmin"
+password <- "###"
+
+# Establish connection
+con <- dbConnect(
+  MySQL(),
+  host = host,
+  port = port,
+  dbname = dbname,
+  user = user,
+  password = password,
+  sslmode = "REQUIRED"
+)
+```
+
+## Analysis by Restaurant
+```{r,Analysis by Restaurant }
+library(kableExtra)
+
+query_restaurant <- "
+SELECT r.RestaurantName AS Restaurant_Name, 
+       COUNT(v.VisitID) AS Total_Visits,
+       COUNT(DISTINCT v.CustomerID) AS Unique_Customers,
+       COUNT(DISTINCT CASE WHEN c.LoyaltyMember THEN c.CustomerID END) AS Loyalty_Program_Customers,
+       SUM(b.FoodBill + b.AlcoholBill) AS Total_Spending
+FROM Visit v
+JOIN Restaurant r ON v.RestaurantID = r.RestaurantID
+JOIN Customer c ON v.CustomerID = c.CustomerID
+JOIN Billing b ON v.VisitID = b.VisitID
+GROUP BY r.RestaurantID, r.RestaurantName;
+"
+
+data_restaurant <- dbGetQuery(con, query_restaurant)
+
+kable(data_restaurant, caption = "Restaurant Analysis") %>%
+  kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+
+```
+
+## Analysis by Year
+```{r, year_analysis}
+query_year <- "
+SELECT YEAR(v.VisitDate) AS Year, 
+       SUM(b.FoodBill + b.AlcoholBill) AS Total_Revenue,
+       AVG(b.FoodBill + b.AlcoholBill) AS Avg_Per_Party_Spending,
+       AVG(v.PartySize) AS Avg_Party_Size
+FROM Visit v
+JOIN Billing b ON v.VisitID = b.VisitID
+GROUP BY YEAR(v.VisitDate)
+ORDER BY Year;
+"
+
+data_year <- dbGetQuery(con, query_year)
+
+years <- unique(data_year$Year)
+
+kable(data_year, caption = "Yearly Analysis") %>%
+  kable_styling(bootstrap_options = c("striped", "hover", "condensed"))
+```
+
+## Trend by Year
+```{r, year_trend}
+plot(data_year$Year, data_year$Total_Revenue, type = "o", col = "blue", 
+     xlab = "Year", ylab = "Total Revenue", main = "Revenue Trend by Year",
+     pch = 16, lwd = 2)
+grid()
+```
+
+```{r, disconnect}
+dbDisconnect(con)

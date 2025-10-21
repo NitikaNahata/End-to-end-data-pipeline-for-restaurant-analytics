@@ -1,0 +1,86 @@
+---
+title: "Part B-Design Normalized Database"
+author: "Nitika Jain"
+date: "2025-03-09"
+output:
+  pdf_document: default
+  html_document:
+    df_print: paged
+---
+
+## 1) Functional Dependencies from the CSV
+
+For the relation represented by all of the columns in the CSV file, we have:
+
+\[
+\begin{aligned}
+\text{VisitID} &\to \{ 
+\text{VisitDate},\ \text{VisitTime},\ \text{CustomerName},\ \text{CustomerPhone},\\[6pt]
+&\quad \text{CustomerEmail},\ \text{LoyaltyMember},\ \text{Genders},\ \text{ServerEmpID},\\[6pt]
+&\quad \text{ServerName},\ \text{StartDateHired},\ \text{EndDateHired},\ \text{HourlyRate},\\[6pt]
+&\quad \text{ServerBirthDate},\ \text{ServerTIN},\ \text{PartySize},\ \text{WaitTime},\\[6pt]
+&\quad \text{MealType},\ \text{FoodBill},\ \text{TipAmount},\ \text{DiscountApplied},\\[6pt]
+&\quad \text{PaymentMethod},\ \text{orderedAlcohol},\ \text{AlcoholBill} 
+\}
+\end{aligned}
+\]
+
+## 2) Functional Dependencies After 3NF Decomposition
+
+After normalizing the data into 3NF, the relation is decomposed into several relations. Their functional dependencies are as follows:
+
+### Customer
+\[
+\text{CustomerID} \to \{\text{CustomerName},\ \text{CustomerPhone},\ \text{CustomerEmail},\ \text{LoyaltyMember}\}
+\]
+
+### Server
+\[
+\text{ServerEmpID} \to \{\text{ServerName},\ \text{HourlyRate},\ \text{ServerBirthDate},\ \text{ServerTIN},\ \text{StartDateHired},\ \text{EndDateHired}\}
+\]
+
+### Visit
+\[
+\text{VisitID} \to \{\text{VisitTime},\ \text{VisitDate},\ \text{RestaurantID},\ \text{PartySize},\ \text{WaitTime},\ \text{Genders},\ \text{ServerEmpID},\ \text{CustomerID},\ \text{BillID}\}
+\]
+
+### Billing
+\[
+\text{BillID} \to \{\text{FoodBill},\ \text{TipAmount},\ \text{DiscountApplied},\ \text{PaymentMethod},\ \text{orderedAlcohol},\ \text{AlcoholBill}\}
+\]
+
+### Restaurant
+\[
+\text{RestaurantID} \to \{\text{RestaurantName}\}
+\]
+
+### MealType
+\[
+\text{MealTypeID} \to \{\text{MealType}\}
+\]
+
+### Payment
+\[
+\text{PaymentID} \to \{\text{PaymentMethod}\}
+\]
+
+### RestaurantMeal (Join Table for the Many-to-Many Relationship)
+\[
+(\text{RestaurantID},\ \text{MealTypeID}) \to (\text{RestaurantID},\ \text{MealTypeID})
+\]
+
+This last equation simply states that the composite key \((\text{RestaurantID}, \text{MealTypeID})\) uniquely identifies each record in the join table, and neither attribute alone functionally determines the other.
+
+## 3) Justification of 3NF
+
+- **Single Primary Key:** Each table has a single primary key (e.g., CustomerID, ServerEmpID, etc.), ensuring that every non-key attribute depends solely on the key. For example, CustomerID serves as the primary key in the Customer table, ensuring that attributes like CustomerName, CustomerPhone, CustomerEmail, and LoyaltyMember are directly and fully dependent on it. 
+- **No Partial Dependencies:** The schema eliminates partial dependencies, which means that every non-key attribute is dependent on the entire primary key and not just a part of it. This is particularly important in cases where composite keys could have led to dependency issues. However, this database design ensures that each table has a single-column primary key, thereby avoiding such problems.
+- **No Transitive Dependencies:** Non-key attributes do not depend on other non-key attributes.. For instance, in the Server table, ServerName is dependent only on ServerEmpID, and there is no indirect dependency through another attribute. Similarly, the Billing table keeps financial details such as FoodBill, TipAmount, DiscountApplied, and AlcoholBill directly dependent on BillID, while PaymentMethod is referenced via PaymentID, preventing unnecessary duplication. The lookup tables for MealType and PaymentType ensure categorical attributes are stored separately rather than being repeated across multiple tables, reinforcing data consistency.
+
+Additionally, the many-to-many relationship between Restaurant and MealType is effectively managed using the Restaurant_Meal table, which has a composite primary key {RestaurantID, MealID}. This approach ensures referential integrity while avoiding unnecessary redundancy. The schema also prevents update, insert, and delete anomalies by maintaining properly normalized relationships, thereby enhancing data consistency, storage efficiency, and query performance.
+
+## 4) ERD
+
+Below is the ERD for the normalized database schema:
+
+![ERD Diagram](CS5200_PRACTICUM_1.png)
